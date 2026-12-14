@@ -118,6 +118,25 @@
         try { guardada = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); } catch (err) { }
         if (guardada) setTimeout(function () { irA(guardada, true); }, 120);
 
+        // Precargar resumen de cotización enviado desde /desarrollo-web/
+        var quoteText = null;
+        try { quoteText = sessionStorage.getItem("chipWebQuote"); sessionStorage.removeItem("chipWebQuote"); } catch (err) { }
+        if (quoteText) {
+            var mensajeInput = document.getElementById("mensaje");
+            var tipoSelect = document.getElementById("tipo");
+            var prefillNotice = document.getElementById("prefillNotice");
+            var clearPrefillBtn = document.getElementById("clearPrefillBtn");
+            if (tipoSelect) tipoSelect.value = "Aplicacion Web";
+            if (mensajeInput) mensajeInput.value = quoteText;
+            if (prefillNotice) prefillNotice.classList.remove("d-none");
+            if (clearPrefillBtn) {
+                clearPrefillBtn.addEventListener("click", function () {
+                    if (mensajeInput) mensajeInput.value = "";
+                    if (prefillNotice) prefillNotice.classList.add("d-none");
+                });
+            }
+        }
+
         // /equipo/#software o #hardware: baja a la sección y deja la URL limpia (/equipo/)
         var h = (location.hash || "").replace("#", "");
         if (h && (h === "software" || h === "hardware") && document.getElementById(h)) {
@@ -126,6 +145,60 @@
                 history.replaceState(null, "", location.pathname);
             }, 120);
         }
+
+        // Filtro interactivo de servicios y preselección rápida de cotización
+        var svcFilters = document.querySelectorAll("[data-svc-filter]");
+        var svcItems = document.querySelectorAll("[data-svc-item]");
+        var svcFlagshipGrid = document.getElementById("svcFlagshipGrid");
+        var svcSecondaryGrid = document.getElementById("svcSecondaryGrid");
+
+        if (svcFilters.length && svcItems.length) {
+            svcFilters.forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    var filter = btn.getAttribute("data-svc-filter") || "all";
+
+                    svcFilters.forEach(function (tab) {
+                        var active = tab === btn;
+                        tab.classList.toggle("is-active", active);
+                        tab.setAttribute("aria-selected", active ? "true" : "false");
+                    });
+
+                    svcItems.forEach(function (item) {
+                        var cat = item.getAttribute("data-svc-cat");
+                        var hide = filter !== "all" && cat !== filter;
+                        item.classList.toggle("cc-svc-hidden", hide);
+                    });
+
+                    if (svcFlagshipGrid) {
+                        var visibleFlagships = svcFlagshipGrid.querySelectorAll("[data-svc-item]:not(.cc-svc-hidden)").length;
+                        svcFlagshipGrid.classList.toggle("cc-svc-hidden", visibleFlagships === 0);
+                    }
+
+                    if (svcSecondaryGrid) {
+                        var visibleSecondary = svcSecondaryGrid.querySelectorAll("[data-svc-item]:not(.cc-svc-hidden)").length;
+                        svcSecondaryGrid.classList.toggle("is-single", filter !== "all" && visibleSecondary === 1);
+                        svcSecondaryGrid.classList.toggle("is-even", filter !== "all" && visibleSecondary > 1 && visibleSecondary % 2 === 0);
+                    }
+                });
+            });
+        }
+
+        document.querySelectorAll("[data-quote-service]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var serviceVal = btn.getAttribute("data-quote-service");
+                var tipoSelect = document.getElementById("tipo");
+                var mensajeInput = document.getElementById("mensaje");
+                if (tipoSelect && serviceVal) {
+                    tipoSelect.value = serviceVal;
+                }
+                irA("contacto", true);
+                if (mensajeInput) {
+                    setTimeout(function () {
+                        try { mensajeInput.focus({ preventScroll: true }); } catch (err) { }
+                    }, 450);
+                }
+            });
+        });
 
         // Resalta en el menú la sección visible
         var links = document.querySelectorAll(".cc-nav .nav-link[data-section]");
